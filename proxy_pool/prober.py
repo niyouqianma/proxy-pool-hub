@@ -1366,7 +1366,7 @@ async def probe_batch(
 
 def enrich_ips_via_ip_api(ips: list[str], timeout: float = 10.0) -> dict[str, dict[str, Any]]:
     """Batch-query ip-api.com (up to 100 IPs per POST) for ASN/ISP/hosting/mobile metadata."""
-    unique = [ip.strip() for ip in dict.fromkeys(ips) if ip and _IP_RE.fullmatch(ip.strip())]
+    unique = [ip.strip() for ip in dict.fromkeys(ips) if ip and _is_valid_ip(ip.strip())]
     if not unique:
         return {}
     out: dict[str, dict[str, Any]] = {}

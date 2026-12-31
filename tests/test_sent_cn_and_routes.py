@@ -11,8 +11,10 @@ from unittest.mock import AsyncMock, patch
 from proxy_pool.db import ProxyDatabase
 from proxy_pool.models import AppSettings, ProbeResult, ProxyCandidate, compute_sent_cn_status
 from proxy_pool.prober import (
+    _is_valid_ip,
     _parse_probe_json,
     check_sent_cn_batch,
+    enrich_ips_via_ip_api,
     parse_google_gl,
     parse_meta_country_code,
 )
@@ -252,6 +254,47 @@ class TestProbeJsonIPv6(unittest.TestCase):
         body = b'{"origin":"2606:82c0:3f4a:a0bf:7983:f491:e0e2:6758","headers":{}}'
         ip, _anon, _geo = _parse_probe_json(body, None)
         self.assertEqual(ip, "2606:82c0:3f4a:a0bf:7983:f491:e0e2:6758")
+
+    def test_is_valid_ip_and_enrich_accepts_ipv6(self) -> None:
+        import io, json
+        from unittest.mock import MagicMock
+
+        self.assertTrue(_is_valid_ip("130.17.217.17"))
+        self.assertTrue(_is_valid_ip("2606:82c0:3f4a:a0bf:7983:f491:e0e2:6758"))
+        self.assertFalse(_is_valid_ip("not-an-ip"))
+        self.assertFalse(_is_valid_ip(""))
+
+        captured: list[bytes] = []
+
+        class _FakeResp(io.BytesIO):
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        def _fake_urlopen(req, timeout=10.0):
+            captured.append(req.data)
+            rows = [{
+                "status": "success",
+                "query": "2606:82c0:3f4a:a0bf:7983:f491:e0e2:6758",
+                "countryCode": "US",
+                "country": "United States",
+                "regionName": "California",
+                "city": "Los Angeles",
+                "isp": "Test ISP",
+                "org": "Test Org",
+                "as": "AS12345 Test",
+                "hosting": True,
+                "mobile": False,
+                "proxy": False,
+            }]
+            return _FakeResp(json.dumps(rows).encode("utf-8"))
+
+        with patch("proxy_pool.prober.urllib.request.urlopen", side_effect=_fake_urlopen):
+            out = enrich_ips_via_ip_api(["2606:82c0:3f4a:a0bf:7983:f491:e0e2:6758", "bad-ip"])
+        sent = json.loads(captured[0].decode("utf-8"))
+        self.assertEqual(sent, [{"query": "2606:82c0:3f4a:a0bf:7983:f491:e0e2:6758"}])
+        self.assertIn("2606:82c0:3f4a:a0bf:7983:f491:e0e2:6758", out)
 
 if __name__ == "__main__":
     unittest.main()

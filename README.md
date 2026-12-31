@@ -1,6 +1,6 @@
 # Proxy Pool Hub（代理池中枢）
 
-> 当前版本：**`v0.2.3`**
+> 当前版本：**`v0.2.4`**
 
 轻量、可自托管的代理池采集、校验、桥接与多端口出口调度工作台（除解析 YAML 的 `pyyaml` 外，前后端均为**零第三方依赖**）。不是单一的免费代理抓取脚本或纯机场转发器，而是将「公开池治理 + 加密订阅管理（Mihomo 边车）+ 多端口智能出口网关 + 现代可视化控制台」打通为一体化自托管中枢。
 
@@ -48,7 +48,7 @@
 
 ```bash
 # 拉取并启动（内置 mihomo v1.19.35 与 pyyaml，支持 amd64 / arm64）
-docker pull ghcr.io/niyouqianma/proxy-pool-hub:0.2.3
+docker pull ghcr.io/niyouqianma/proxy-pool-hub:0.2.4
 # 或拉取最新镜像：docker pull ghcr.io/niyouqianma/proxy-pool-hub:latest
 docker compose up -d
 ```

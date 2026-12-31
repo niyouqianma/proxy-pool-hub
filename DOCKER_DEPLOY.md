@@ -7,7 +7,7 @@
 镜像支持 `linux/amd64`（使用 `amd64-compatible`，兼容无 AVX2 的老款 x86 CPU）与 `linux/arm64`：
 
 - `ghcr.io/niyouqianma/proxy-pool-hub:latest`
-- `ghcr.io/niyouqianma/proxy-pool-hub:0.2.3`
+- `ghcr.io/niyouqianma/proxy-pool-hub:0.2.4`
 
 当前仓库与 GHCR 镜像均已设为 **Public**，无需登录即可直接拉取镜像。
 
