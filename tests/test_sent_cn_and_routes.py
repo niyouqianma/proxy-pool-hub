@@ -10,7 +10,12 @@ from unittest.mock import AsyncMock, patch
 
 from proxy_pool.db import ProxyDatabase
 from proxy_pool.models import AppSettings, ProbeResult, ProxyCandidate, compute_sent_cn_status
-from proxy_pool.prober import check_sent_cn_batch, parse_google_gl, parse_meta_country_code
+from proxy_pool.prober import (
+    _parse_probe_json,
+    check_sent_cn_batch,
+    parse_google_gl,
+    parse_meta_country_code,
+)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -224,6 +229,29 @@ class TestServerRouteUniqueness(unittest.TestCase):
             self.assertIn(required, post_routes)
         self.assertIn("/api/sent-cn/history", get_routes)
 
+
+
+class TestProbeJsonIPv6(unittest.TestCase):
+    """Dual-check reads the exit IP from cloudflare /cdn-cgi/trace; it can be IPv6."""
+
+    def test_cloudflare_trace_ipv6(self) -> None:
+        body = (
+            b"fl=975f55\nh=www.cloudflare.com\n"
+            b"ip=2606:82c0:3f4a:a0bf:7983:f491:e0e2:6758\n"
+            b"ts=1\nvisit_scheme=https\ncolo=HKG\n"
+        )
+        ip, _anon, _geo = _parse_probe_json(body, None)
+        self.assertEqual(ip, "2606:82c0:3f4a:a0bf:7983:f491:e0e2:6758")
+
+    def test_cloudflare_trace_ipv4_still_works(self) -> None:
+        body = b"fl=1\nh=www.cloudflare.com\nip=130.17.217.17\nvisit_scheme=https\ncolo=HKG\n"
+        ip, _anon, _geo = _parse_probe_json(body, None)
+        self.assertEqual(ip, "130.17.217.17")
+
+    def test_httpbin_origin_ipv6(self) -> None:
+        body = b'{"origin":"2606:82c0:3f4a:a0bf:7983:f491:e0e2:6758","headers":{}}'
+        ip, _anon, _geo = _parse_probe_json(body, None)
+        self.assertEqual(ip, "2606:82c0:3f4a:a0bf:7983:f491:e0e2:6758")
 
 if __name__ == "__main__":
     unittest.main()

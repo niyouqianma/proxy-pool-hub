@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import gzip
+import ipaddress
 import json
 import re
 import socket
@@ -90,6 +91,15 @@ _DATACENTER_KEYWORDS = (
 )
 
 _IP_RE = re.compile(r"\b(\d{1,3}(?:\.\d{1,3}){3})\b")
+
+
+def _is_valid_ip(value: str) -> bool:
+    """Accept any IPv4 or IPv6 literal (dual-check may observe an IPv6 exit)."""
+    try:
+        ipaddress.ip_address((value or "").strip())
+        return True
+    except ValueError:
+        return False
 
 
 def fetch_local_public_ip(timeout: float = 4.0) -> Optional[str]:
@@ -249,8 +259,8 @@ def _parse_probe_json(
             if "=" in line:
                 k, v = line.split("=", 1)
                 kv[k.strip()] = v.strip()
-        ip_val = kv.get("ip", "")
-        if _IP_RE.fullmatch(ip_val):
+        ip_val = kv.get("ip", "").strip()
+        if _is_valid_ip(ip_val):
             return ip_val, "unknown", None
 
     try:
@@ -293,13 +303,15 @@ def _parse_probe_json(
 
     exit_ip = None
     if origin:
-        ips = _IP_RE.findall(origin)
-        if ips:
-            exit_ip = ips[0]
+        for cand in origin.split(","):
+            cand = cand.strip()
+            if cand and _is_valid_ip(cand):
+                exit_ip = cand
+                break
     elif data.get("ip"):
-        m = _IP_RE.search(str(data["ip"]))
-        if m:
-            exit_ip = m.group(1)
+        cand = str(data["ip"]).strip()
+        if _is_valid_ip(cand):
+            exit_ip = cand
 
     anonymity = "unknown"
     if exit_ip:
